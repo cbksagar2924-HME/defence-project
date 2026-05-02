@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ DefSim Pro — Defense Simulation System</title>
+    <meta name="description" content="Interactive defense simulation system for educational purposes">
+    
+    <!-- Leaflet CSS (Live Map) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ========== TOP BAR ========== -->
+        <header class="top-bar">
+            <div class="logo">
+                <div class="logo-icon">🛡️</div>
+                <div class="logo-text">
+                    <h1>DefSim Pro</h1>
+                    <span class="badge">LIVE MAP</span>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="btn-start" class="btn btn-success">▶ Start</button>
+                <button id="btn-pause" class="btn btn-warning" disabled>⏸ Pause</button>
+                <button id="btn-step" class="btn btn-info">⏭ Step</button>
+                <button id="btn-reset" class="btn btn-danger">🔄 Reset</button>
+                <div class="separator"></div>
+                <button id="btn-locate" class="btn btn-glow">📍 My Location</button>
+            </div>
+            <div class="user-role">
+                <label>Mode:</label>
+                <select id="role-select">
+                    <option value="admin">🔑 Admin (Control)</option>
+                    <option value="viewer">👁️ Viewer (Read-only)</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <div class="main-content">
+            <!-- ===== Left Sidebar ===== -->
+            <aside class="sidebar-left">
+                <h2>⚔️ Units & Tools</h2>
+                
+                <div class="tool-section">
+                    <h3>🔵 Blue Team (Friendly)</h3>
+                    <div class="unit-selector">
+                        <button class="unit-btn active" data-unit="infantry" data-team="blue">
+                            <span class="unit-icon">🏃</span>
+                            <span class="unit-info"><strong>Infantry</strong><br><small>HP:100 | DMG:20 | RNG:50km</small></span>
+                        </button>
+                        <button class="unit-btn" data-unit="tank" data-team="blue">
+                            <span class="unit-icon">🚜</span>
+                            <span class="unit-info"><strong>Tank</strong><br><small>HP:300 | DMG:50 | RNG:100km</small></span>
+                        </button>
+                        <button class="unit-btn" data-unit="drone" data-team="blue">
+                            <span class="unit-icon">✈️</span>
+                            <span class="unit-info"><strong>Drone</strong><br><small>HP:50 | DMG:30 | RNG:200km</small></span>
+                        </button>
+                        <button class="unit-btn" data-unit="satellite" data-team="blue">
+                            <span class="unit-icon">🛰️</span>
+                            <span class="unit-info"><strong>Satellite</strong><br><small>HP:500 | DMG:150 | RNG:2000km</small></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tool-section">
+                    <h3>🔴 Red Team (Enemy)</h3>
+                    <div class="unit-selector">
+                        <button class="unit-btn" data-unit="infantry" data-team="red">
+                            <span class="unit-icon">🏃</span>
+                            <span class="unit-info"><strong>E-Infantry</strong><br><small>HP:100 | DMG:20 | RNG:50km</small></span>
+                        </button>
+                        <button class="unit-btn" data-unit="tank" data-team="red">
+                            <span class="unit-icon">🚜</span>
+                            <span class="unit-info"><strong>E-Tank</strong><br><small>HP:300 | DMG:50 | RNG:100km</small></span>
+                        </button>
+                        <button class="unit-btn" data-unit="drone" data-team="red">
+                            <span class="unit-icon">✈️</span>
+                            <span class="unit-info"><strong>E-Drone</strong><br><small>HP:50 | DMG:30 | RNG:200km</small></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tool-section">
+                    <h3>🌐 Map & Environment</h3>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="fog-toggle">
+                        <span class="slider"></span>
+                        <span class="label-text">🌫️ Fog of War</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="rain-toggle">
+                        <span class="slider"></span>
+                        <span class="label-text">🌧️ Rain Effect</span>
+                    </label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="range-toggle" checked>
+                        <span class="slider"></span>
+                        <span class="label-text">🎯 Show Ranges</span>
+                    </label>
+                </div>
+
+                <div class="tool-section">
+                    <h3>💾 Scenarios</h3>
+                    <button id="btn-save" class="btn btn-primary btn-full">💾 Save Scenario</button>
+                    <button id="btn-load" class="btn btn-secondary btn-full">📂 Load Scenario</button>
+                    <button id="btn-demo" class="btn btn-glow btn-full" style="margin-top:0.5rem">🎯 Load Demo Scenario</button>
+                </div>
+            </aside>
+
+            <!-- ===== Main Map Area ===== -->
+            <main class="battlefield-container">
+                <div id="map"></div>
+                <!-- Rain overlay -->
+                <canvas id="weather-layer" class="weather-overlay"></canvas>
+                <!-- Coordinates display -->
+                <div id="coords-display" class="coords-display">Lat: — | Lng: —</div>
+            </main>
+
+            <!-- ===== Right Sidebar ===== -->
+            <aside class="sidebar-right">
+                <h2>📊 Dashboard</h2>
+
+                <div class="stats-panel">
+                    <h3>Simulation Status</h3>
+                    <div class="stat-box">
+                        <span class="stat-label">Status:</span>
+                        <span id="sim-status" class="status-idle">Idle</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Turn/Tick:</span>
+                        <span id="sim-tick">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Zoom:</span>
+                        <span id="zoom-level">5</span>
+                    </div>
+                </div>
+
+                <div class="unit-stats">
+                    <h3>Unit Overview</h3>
+                    <div class="team-stats blue-team">
+                        <h4>🔵 Blue Team</h4>
+                        <div class="stat-row">Units Alive: <span id="blue-alive" class="stat-value">0</span></div>
+                        <div class="stat-row">Total HP: <span id="blue-hp" class="stat-value">0</span></div>
+                    </div>
+                    <div class="team-stats red-team">
+                        <h4>🔴 Red Team</h4>
+                        <div class="stat-row">Units Alive: <span id="red-alive" class="stat-value">0</span></div>
+                        <div class="stat-row">Total HP: <span id="red-hp" class="stat-value">0</span></div>
+                    </div>
+                    
+                    <div class="mini-chart-container">
+                        <h3>📈 Health Over Time</h3>
+                        <canvas id="health-chart" width="250" height="100"></canvas>
+                    </div>
+                </div>
+
+                <div class="selected-unit-panel" id="selected-unit-panel" style="display:none">
+                    <h3>🎯 Selected Unit</h3>
+                    <div id="selected-unit-info"></div>
+                </div>
+
+                <div class="log-panel">
+                    <h3>📋 Event Log</h3>
+                    <div id="event-logs" class="logs-container">
+                        <!-- Logs injected here -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS (Live Map) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
